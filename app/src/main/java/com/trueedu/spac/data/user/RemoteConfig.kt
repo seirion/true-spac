@@ -70,7 +70,10 @@ class RemoteConfig @Inject constructor(
             userCycle.loginEvent
                 .collect { isLogin ->
                     when (isLogin) {
-                        true -> loadConfig()
+                        true -> {
+                            recordLastAccess()
+                            loadConfig()
+                        }
                         false -> resetConfig()
                         null -> {
                             // 초기 상태: 아직 로그인 여부가 결정되지 않음
@@ -78,6 +81,14 @@ class RemoteConfig @Inject constructor(
                         }
                     }
                 }
+        }
+    }
+
+    private suspend fun recordLastAccess() {
+        try {
+            firebaseRealtimeDatabase.writeLastAccessedAt()
+        } catch (e: Exception) {
+            logD("Failed to save lastAccessedAt", e)
         }
     }
 

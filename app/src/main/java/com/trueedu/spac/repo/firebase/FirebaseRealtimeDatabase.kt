@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.GenericTypeIndicator
+import com.google.firebase.database.ServerValue
 import com.trueedu.spac.api.model.dto.firebase.AppConfig
 import com.trueedu.spac.api.model.dto.firebase.AppNotice
 import com.trueedu.spac.api.model.dto.firebase.StockInfo
@@ -179,5 +180,23 @@ class FirebaseRealtimeDatabase @Inject constructor() {
         val ref = database.getReference("users")
         val snapshot = ref.child(userId).child("config")
         snapshot.setValue(config)
+    }
+
+    /**
+     * 마지막 접속 시각을 서버 시각(epoch millis)으로 기록한다.
+     * config 는 객체 단위로 덮어쓰므로 별도 경로에 둔다.
+     */
+    suspend fun writeLastAccessedAt() {
+        val currentUser = firebaseCurrentUser()
+        if (currentUser == null) {
+            logD("writeLastAccessedAt() failed: currentUser null")
+            return
+        }
+
+        database.getReference("users")
+            .child(currentUser.uid)
+            .child("lastAccessedAt")
+            .setValue(ServerValue.TIMESTAMP)
+            .await()
     }
 }
