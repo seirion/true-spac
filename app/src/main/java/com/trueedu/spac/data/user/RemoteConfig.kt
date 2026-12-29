@@ -4,9 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.trueedu.spac.data.log.logD
 import com.trueedu.spac.api.model.dto.firebase.UserRemoteConfig
 import com.trueedu.spac.repo.firebase.FirebaseRealtimeDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,9 +88,12 @@ class RemoteConfig @Inject constructor(
 
     private suspend fun recordLastAccess() {
         try {
-            firebaseRealtimeDatabase.writeLastAccessedAt()
+            firebaseRealtimeDatabase.writeLastAccess()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            logD("Failed to save lastAccessedAt", e)
+            logD(e, "Failed to save last access")
+            FirebaseCrashlytics.getInstance().recordException(e)
         }
     }
 
