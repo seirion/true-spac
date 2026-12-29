@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.GenericTypeIndicator
 import com.google.firebase.database.ServerValue
+import com.trueedu.spac.BuildConfig
 import com.trueedu.spac.api.model.dto.firebase.AppConfig
 import com.trueedu.spac.api.model.dto.firebase.AppNotice
 import com.trueedu.spac.api.model.dto.firebase.StockInfo
@@ -183,20 +184,24 @@ class FirebaseRealtimeDatabase @Inject constructor() {
     }
 
     /**
-     * 마지막 접속 시각을 서버 시각(epoch millis)으로 기록한다.
+     * 마지막 접속 시각(서버 시각, epoch millis)과 앱 버전을 기록한다.
      * config 는 객체 단위로 덮어쓰므로 별도 경로에 둔다.
+     *
+     * @throws IllegalStateException 앱은 로그인 상태지만 Firebase 세션이 없는 경우
      */
-    suspend fun writeLastAccessedAt() {
-        val currentUser = firebaseCurrentUser()
-        if (currentUser == null) {
-            logD("writeLastAccessedAt() failed: currentUser null")
-            return
+    suspend fun writeLastAccess() {
+        val currentUser = checkNotNull(firebaseCurrentUser()) {
+            "writeLastAccess() failed: Firebase currentUser null"
         }
 
         database.getReference("users")
             .child(currentUser.uid)
-            .child("lastAccessedAt")
-            .setValue(ServerValue.TIMESTAMP)
+            .updateChildren(
+                mapOf(
+                    "lastAccessedAt" to ServerValue.TIMESTAMP,
+                    "lastAccessedVersion" to BuildConfig.VERSION_NAME,
+                )
+            )
             .await()
     }
 }
